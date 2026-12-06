@@ -2263,7 +2263,7 @@ function clash(x,y){for(let i=0;i<10;i++)sparks.push({x,y,vx:(Math.random()-.5)*
 function meleeHero(e){if(campaign&&['brute','bandit'].includes(e.type)&&hero.state==='roll')return;if(e.type==='bandit')gameSound.play('club-impact',hero.x,hero.y,.65);if(campaign&&hero.state==='guard'&&hero.face*(e.x-hero.x)>0&&!e.strong){gameSound.block(hero.x,hero.y);clash(hero.x+hero.face*40,hero.y-85);return;}if(e.type==='boss'&&hero.state==='guard'&&hero.face*(e.x-hero.x)>0){gameSound.block(hero.x,hero.y);clash(hero.x+hero.face*40,hero.y-85);if(hero.t<=.23){e.guardBroken=1.1;enemyState(e,'hit');e.cooldown=1.1;}else{hero.guardStamina=Math.max(0,hero.guardStamina-45);if(hero.guardStamina<=0){state('stagger');hero.guardLock=.8;}}return;}hurtHero(e.damage);}
 
 function hurtHero(amount,direct=false,silent=false){if(hero.hp<=0||invulnerable>0)return false;if(campaign&&!direct&&armor>0){armor--;invulnerable=.8;clash(hero.x,hero.y-80);updateLevelHUD();return true;}hero.hp=Math.max(0,hero.hp-amount);hero.hp===0?gameSound.death('hero',hero.x,hero.y):gameSound.voice('hero','hit',hero.x,hero.y);bloodHit(hero.x,hero.y-heroBodyHeight()*.6,-hero.face,hero.hp===0);updateEnergy();if(hero.hp>0){if(!silent)sayDialogue('hero','take_damage');}else{clearActiveDialogue();dialogue.queue=[];}invulnerable=.8;if(hero.hp===0){startDeathBlood();hero.vx=hero.vy=0;hero.climbing=false;state('death');clearInput()}return true;}
-function heroBodyHeight(){return hero.state==='roll'?80:hero.state==='crouch'?78:120;}
+function heroBodyHeight(){return (hero.state==='roll'?80:hero.state==='crouch'?78:120)*(campaignLevel===8?C8_ACTOR_SCALE:1);}
 function circleHitsHero(x,y,r){const h=hero;const nearX=Math.max(h.x-19,Math.min(x,h.x+19));const nearY=Math.max(h.y-heroBodyHeight(),Math.min(y,h.y-4));return (x-nearX)**2+(y-nearY)**2<r*r;}
 function updateEnemies(dt){if(campaignLevel===8){updateCastle8Enemies(dt);return;}if(campaignLevel===7&&!dungeon.gear)return;
  for(const e of enemies){if(e.hidden||e.emerging>0)continue;if(campaign&&Math.abs(e.x-hero.x)>1000&&e.hp>0)continue;e.t+=dt*(e.type==='zombie'&&e.state==='attack'?1.2:1);e.cooldown=Math.max(0,e.cooldown-dt*(e.type==='zombie'?1.2:1));e.guardBroken=Math.max(0,(e.guardBroken||0)-dt);if(e.hp<=0)continue;if(e.riposte){updateRiposte(e,dt);continue;}
@@ -3256,7 +3256,7 @@ function update(dt){if(!loaded)return;if(window.dudeArrest?.active){window.dudeA
   if(h.state==='guard'){h.vx=0;if(dir)h.face=dir;}else if(h.state==='stagger'){h.vx=0;if(h.t>.65)state('idle');}
   else if(h.state==='roll'){h.vx=h.face*260;if(h.t>=.64){if(h.rollThrough&&h.rollThrough.hp>0&&Math.abs(h.x-h.rollThrough.x)<64)h.x=h.rollThrough.x+h.face*65;h.rollThrough=null;h.vx=0;state(keys.has('crouch')||lowCeiling()?'crouch':'idle')}}
   else if(h.state==='sword'||h.state==='shoot'){
-   if(!h.fired&&h.t>=.28){h.fired=true;const id=++attackSerial;if(enemies.some(e=>!e.silent&&e.hp>0&&Math.abs(e.x-h.x)<500&&Math.abs(e.y-h.y)<240))sayDialogue('hero','attack');if(h.state==='sword'){gameSound.sample('sword_swing',h.x,h.y,.5);gameSound.voice('hero','effort',h.x,h.y);strikeCrates();enemies.filter(e=>e.hp>0&&Math.abs(e.x-h.x)<143&&(e.x-h.x)*h.face>=-12&&Math.abs(e.y-h.y)<50).forEach(e=>damageEnemy(e,25,id,'sword'));}else{if(campaign)level.ammo=Math.max(0,level.ammo-1);const muzzle=heroMuzzle(h);bullets.push({id,...muzzle,vx:h.face*650,life:2,fresh:true});flash=.07;}}
+   if(!h.fired&&h.t>=.28){h.fired=true;const id=++attackSerial;if(enemies.some(e=>!e.silent&&e.hp>0&&Math.abs(e.x-h.x)<500&&Math.abs(e.y-h.y)<240))sayDialogue('hero','attack');if(h.state==='sword'){gameSound.sample('sword_swing',h.x,h.y,.5);gameSound.voice('hero','effort',h.x,h.y);strikeCrates();enemies.filter(e=>e.hp>0&&Math.abs(e.x-h.x)<(campaignLevel===8?172:143)&&(e.x-h.x)*h.face>=-12&&Math.abs(e.y-h.y)<50).forEach(e=>damageEnemy(e,25,id,'sword'));}else{if(campaign)level.ammo=Math.max(0,level.ammo-1);const muzzle=heroMuzzle(h);bullets.push({id,...muzzle,vx:h.face*650,life:2,fresh:true});flash=.07;}}
    if(h.state==='sword'&&h.fired&&keys.has('guard')&&h.guardLock<=0&&h.guardStamina>=20)state('guard');
    else if(h.t>.7)state('idle');
   }else if(h.state==='land'){h.vx=0;if(h.t>.13)state('idle');}
@@ -3274,7 +3274,7 @@ function update(dt){if(!loaded)return;if(window.dudeArrest?.active){window.dudeA
  updateWorldAtmosphere(dt);updateHazards(dt);updateRebuiltHazards(dt);updateEnemies(dt);
  document.getElementById('actionName').textContent=names[h.state]||h.state;document.getElementById('status').textContent='HP '+h.hp+'/120 · Enemies '+enemies.filter(e=>e.hp===0).length+'/'+enemies.length;updateLevel(dt);
 }
-function heroMuzzle(h){const f=assets.shoot[3],s=f.scale*HERO_SCALE;const m=f.muzzle||[177,22];return {x:h.x+h.face*(m[0]-f.anchor)*s,y:h.y+(m[1]-f.h+(f.footInset??3))*s};}
+function heroMuzzle(h){const f=assets.shoot[3],s=f.scale*HERO_SCALE*(campaignLevel===8?C8_ACTOR_SCALE:1);const m=f.muzzle||[177,22];return {x:h.x+h.face*(m[0]-f.anchor)*s,y:h.y+(m[1]-f.h+(f.footInset??3))*s};}
 function surfaceY(p,x){return p.y+(p.bridge?10*Math.sin(Math.PI*Math.max(0,Math.min(1,(x-p.x)/p.w))):0)}
 function ballPosition(){const a=Math.sin(clock*1.6)*.10;return {x:pendulum.x+Math.sin(a)*pendulum.length,y:pendulum.y+Math.cos(a)*pendulum.length}}
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
@@ -4288,8 +4288,8 @@ function c8Hero(){
  else if(anim==='land'){anim='jump';frame=6;}
  else if(anim==='shoot')frame=h.t<.2?Math.floor(h.t/.2*3):h.t<.36?3:Math.min(7,4+Math.floor((h.t-.36)/.34*4));
  else frame=Math.min(7,Math.floor(h.t/(anim==='roll'?.64:.7)*8));
- const f=assets[anim]?.[frame]||assets.idle[0],s=f.scale*HERO_SCALE;
- ctx.fillStyle='#03090e66';ctx.beginPath();ctx.ellipse(h.x,h.y+2,22,4,0,0,7);ctx.fill();ctx.save();ctx.translate(h.x,h.y);ctx.scale(h.face,1);
+ const f=assets[anim]?.[frame]||assets.idle[0],s=f.scale*HERO_SCALE*C8_ACTOR_SCALE;
+ ctx.fillStyle='#03090e66';ctx.beginPath();ctx.ellipse(h.x,h.y+2,28,5,0,0,7);ctx.fill();ctx.save();ctx.translate(h.x,h.y);ctx.scale(h.face,1);
  if(invulnerable>0&&Math.floor(invulnerable*12)%2===0)ctx.globalAlpha=.45;
  if(anim==='climb'&&f.climbRig)drawClimb(f,s);else ctx.drawImage(f.img,-f.anchor*s,(-f.h+(f.footInset??3))*s,f.w*s,f.h*s);
  ctx.restore();
@@ -4299,37 +4299,54 @@ function c8Hero(){
 
 
 const C8_SAVE=window.CASTLE8_STANDALONE?'his-dudeness-level8-preview-v2':'his-dudeness-castle-v46';
+const C8_ACTOR_SCALE=1.30,C8_HALL_END=3910,C8_KISS_DISTANCE=42;
 let castle8Entry=null;
-const C8_SECTIONS=[{x:0,name:'The Servants’ Entrance'},{x:950,name:'The Fallen Hall'},{x:2200,name:'The Royal Passage'},{x:3290,name:'Before Her Door'},{x:3950,name:'A Stolen Moment'},{x:3950,name:'The Dark Knight'}];
-const C8_ROSTER=[['entrance',640,366,470,810,80],['hall',1290,366,1120,1510,80],['gallery',1720,166,1480,1850,90],['passage',2470,366,2310,2610,90],['captain',2860,366,2750,2990,115]];
+const C8_SECTIONS=[{x:0,name:'The Servants’ Entrance'},{x:950,name:'The Fallen Hall'},{x:2200,name:'The Royal Passage'},{x:3290,name:'The Far End'},{x:3950,name:'A Stolen Moment'},{x:3950,name:'The Dark Knight'}];
+const C8_ROSTER=[['entrance',640,366,470,810,80],['hall',1290,366,1120,1510,80],['gallery',1720,366,1555,1930,90],['passage',2470,366,2310,2610,90],['captain',2860,366,2750,2990,115]];
 let castle8={},castle8Art={},castle8Guard={},castle8GuardImages={},castle8Checkpoint=null,castle8BossCheckpoint=null;
 function setupCastle8(){
- const ps=[],ls=[];
- const p=(x,y,w,extra={})=>ps.push({id:'c8-floor-'+ps.length,x,y,w,solid:true,...extra});
- const l=(x,top,bottom)=>ls.push({id:'c8-ladder-'+ls.length,x,top,bottom});
- // The hall offers a continuous gallery above three broken spans.
- p(0,366,1630);p(1680,366,135);p(1865,366,137);p(2053,366,107);p(2160,366,3060);
- p(1610,526,635);l(2215,366,526);l(1616,366,526);
- p(950,166,1380);l(1070,166,366);l(2240,166,366);
- p(2050,-34,530);l(2130,-34,166);
- p(2600,166,397);l(2715,166,366);l(2950,166,366);
- scenes.royalcastle={title:'THE LAST KISS',hint:'',floors:[],platforms:ps,ladders:ls,ladder:{x:-500,top:366,bottom:366}};
+ scenes.royalcastle={title:'THE LAST KISS',hint:'',floors:[{x:0,w:WORLD_END}],platforms:[],ladders:[],ladder:{x:-500,top:FLOOR,bottom:FLOOR}};
 }
-function resetCastle8Enemies(){enemies=C8_ROSTER.map(([id,x,y,minX,maxX,hp])=>({id:'c8-'+id,type:'guard',x,y,minX,maxX,hp,maxHP:hp,height:130,damage:id==='captain'?20:15,state:'idle',t:0,face:-1,cooldown:1,attackCount:0,seenHits:new Set(),silent:true}));arrows=[];attackSerial=0;}
+function resetCastle8Enemies(){enemies=C8_ROSTER.map(([id,x,y,minX,maxX,hp])=>({id:'c8-'+id,type:'guard',x,y,minX,maxX,hp,maxHP:hp,height:130*C8_ACTOR_SCALE,damage:id==='captain'?20:15,state:'idle',t:0,face:-1,cooldown:1,attackCount:0,seenHits:new Set(),silent:true}));arrows=[];attackSerial=0;}
 function resetCastle8(){
  castle8PauseVoice();gameSound.reset();resetDialogues();clearInput();
  campaign=true;campaignLevel=8;WORLD_END=5220;SECTIONS=C8_SECTIONS;currentScene='royalcastle';setupCastle8();applyScene();
  castle8={gear:true,stage:'explore',time:0,sceneTime:0,cp:false,gatePhase:0,gateHitCycle:-1,fireballs:[],particles:[],princess:{x:4680,y:366,action:'kneel',t:0,face:-1},voice:{active:null,elapsed:0,last:-100,used:{},cooldowns:{}},cues:{},blocked:0,lowHealth:false,critical:false,closeCall:false,duelElapsed:0};
  level={index:0,rooms:{},gun:false,ammo:0,checkpoint:false,time:0,deaths:0,done:false,tutorial:{}};
  hero={hp:100,maxHP:100,x:185,y:366,vx:0,vy:0,face:1,ground:true,state:'idle',t:0,fired:false,climbing:false,guardStamina:100,guardLock:0,climbPhase:0};
- const entry=castle8Entry||{hp:100,wealth:window.CASTLE8_STANDALONE?800:0,armor:0,hasSword:true,gun:false,ammo:0};hero.hp=entry.hp;wealth=entry.wealth;armor=entry.armor;hasSword=entry.hasSword;level.gun=entry.gun;level.ammo=entry.ammo;resetCastle8Enemies();
- crates=[[900,366,'medicine'],[2390,-34,'artifact'],[3440,366,'medicine50'],[3610,366,'helmet']].map(([x,y,kind],i)=>({id:'c8-crate-'+i,x,y,kind,broken:false}));
+ const entry=castle8Entry||{hp:100,wealth:0,armor:0,hasSword:true,gun:false,ammo:0};hero.hp=entry.hp;wealth=entry.wealth;armor=entry.armor;hasSword=entry.hasSword;level.gun=entry.gun;level.ammo=entry.ammo;resetCastle8Enemies();
+ crates=[[900,366,'medicine'],[2080,366,'artifact'],[3440,366,'medicine50'],[3610,366,'helmet']].map(([x,y,kind],i)=>({id:'c8-crate-'+i,x,y,kind,broken:false}));
  pickups=[];snapshot=null;castle8Checkpoint=null;castle8BossCheckpoint=null;safeSpot={x:185,y:366};popup=null;popupQueue=[];bullets=[];sparks=[];headFlights=[];blood.world=[];blood.screen=[];blood.death=null;
  camera.x=camera.y=null;camera.scene=null;clock=0;paused=false;invulnerable=0;hits=0;trapHits=0;
  document.getElementById('pause').textContent='Ⅱ';document.getElementById('castle8End').hidden=true;notice('');castle8Ready();window.castle8CampaignStarted?.();
 }
-function captureCastle8(){return {schema:1,entry:dc(castle8Entry),hero:dc({...hero,activeLadder:null,rollThrough:null}),wealth,armor,hasSword,level:dc(level),crates:dc(crates),pickups:dc(pickups),enemies:enemies.map(e=>({...e,seenHits:[...e.seenHits]})),stage:castle8.stage,time:castle8.time,clock};}
+function captureCastle8(){return {schema:1,hallRevision:2,entry:dc(castle8Entry),hero:dc({...hero,activeLadder:null,rollThrough:null}),wealth,armor,hasSword,level:dc(level),crates:dc(crates),pickups:dc(pickups),enemies:enemies.map(e=>({...e,seenHits:[...e.seenHits]})),stage:castle8.stage,time:castle8.time,clock};}
+function migrateCastle8Hall(s){
+ if(s.hallRevision===2)return s;
+ s=dc(s);s.hallRevision=2;s.hero.y=FLOOR;
+ for(const item of [...s.crates,...s.pickups]){
+  if(item.y===-34&&item.kind==='artifact')item.x=2080;
+  item.y=FLOOR;
+ }
+ for(const e of s.enemies){
+  e.y=FLOOR;e.height=(e.type==='boss'?160:130)*C8_ACTOR_SCALE;
+  if(e.id==='c8-gallery'){
+   e.minX=1555;e.maxX=1930;e.x=clamp(e.x,e.minX,e.maxX);
+  }
+ }
+ if(!s.level.done){
+  const remaining=s.enemies.filter(e=>e.type==='guard'&&e.hp>0);
+  if(s.stage==='duel'&&remaining.length){
+   // Older versions could enter the duel without clearing the hall.
+   s.stage='explore';s.enemies=s.enemies.filter(e=>e.type!=='boss');
+   s.hero.x=Math.max(185,Math.min(...remaining.map(e=>e.minX))-215);
+  }
+  if(s.stage==='explore')s.hero.x=clamp(s.hero.x,25,C8_HALL_END);
+ }
+ return s;
+}
 function restoreCastle8(s){
+ s=migrateCastle8Hall(s);
  if(s.entry)castle8Entry=dc(s.entry);resetCastle8();hero={...dc(s.hero),state:'idle',t:0,vx:0,vy:0,ground:true,climbing:false,guardStamina:100};wealth=s.wealth;armor=s.armor;hasSword=s.hasSword;level=dc(s.level);level.done=false;
  crates=dc(s.crates);pickups=dc(s.pickups);enemies=s.enemies.map(e=>({...e,seenHits:new Set(e.seenHits)}));clock=s.clock;castle8.time=s.time;castle8.cp=true;level.checkpoint=true;
  castle8.stage=s.stage;castle8.princess={x:4785,y:307,depthScale:.85,action:'idle',t:0,face:-1};invulnerable=1.5;safeSpot={x:hero.x,y:hero.y};snapshot=dc(s);
@@ -4343,17 +4360,14 @@ function castle8Ready(){
  document.getElementById('campaignBar').hidden=false;document.getElementById('campaignSelect').value='8';document.getElementById('retryLevel').onclick=retryCastle8;
  document.getElementById('newLevel').onclick=resetCastle8;updateCastle8HUD();
 }
-function castle8Context(){
- if(!hero||hero.hp<=0||!hero.ground||castle8.stage!=='explore'||Math.abs(hero.y-366)>10)return null;
- if(hero.x>3830&&hero.x<4000)return {id:'door',text:enemies.some(e=>['c8-passage','c8-captain'].includes(e.id)&&e.hp>0)?'Defeat the royal guards':'Open her door'};
- return null;
+function castle8GuardsLeft(){return enemies.filter(e=>e.type==='guard'&&e.hp>0).length;}
+function castle8Context(){return null;}
+function interactCastle8(){
+ if(loaded&&!paused&&castle8.stage==='explore'&&hero.ground&&hero.hp>0&&hero.x>=C8_HALL_END&&!castle8GuardsLeft())startCastle8Arrival();
 }
-function interactCastle8(){if(!loaded||paused||!castle8Context()||enemies.some(e=>['c8-passage','c8-captain'].includes(e.id)&&e.hp>0))return;startCastle8Arrival();}
-function castle8Gate(){const t=castle8.time%8;return {t,warning:t>=2.8&&t<3.8,open:t<3.8?1:t<5?1-(t-3.8)/1.2:t<6.3?0:(t-6.3)/1.7};}
-function blockCastle8(previousX){
- const g=castle8Gate(),bottom=366-g.open*210;
- if(castle8.stage==='explore'&&hero.x+19>3070&&hero.x-19<3130&&hero.y-heroBodyHeight()<bottom&&hero.y>80){hero.x=previousX<3100?3051:3149;hero.vx=0;}
- if(castle8.stage==='explore'&&hero.x>3910){hero.x=3910;hero.vx=0;}
+function castle8Gate(){return {open:1,warning:false};}
+function blockCastle8(){
+ if(castle8.stage==='explore'&&hero.x>C8_HALL_END){hero.x=C8_HALL_END;hero.vx=0;}
  if(castle8.stage==='duel')hero.x=clamp(hero.x,4070,4875);
 }
 function castle8FallCheck(){if(hero.hp>0&&hero.y>690){hurtHero(20,true);if(hero.hp>0){hero.x=safeSpot.x;hero.y=safeSpot.y;hero.vx=hero.vy=0;hero.climbing=false;hero.ground=true;state('idle');camera.x=camera.y=null;}}}
@@ -4361,11 +4375,11 @@ function updateCastle8(dt){
  if(level.done)return;level.time+=dt;
  for(const p of pickups)if(!p.taken&&Math.abs(hero.x-p.x)<40&&Math.abs(hero.y-p.y)<35)collectLoot(p);
  if(hero.ground&&hero.hp>0&&castle8.stage==='explore'&&!enemies.some(e=>e.hp>0&&Math.abs(e.x-hero.x)<220))safeSpot={x:hero.x,y:hero.y};
- if(!castle8.cp&&hero.x>3710&&hero.ground&&castle8.stage==='explore'){
-  castle8.cp=true;level.checkpoint=true;castle8Checkpoint=captureCastle8();snapshot=castle8Checkpoint;persistCastle8();gameSound.play('checkpoint-magic',hero.x,hero.y,.6);popupQueue.push({label:'CHECKPOINT',effect:'The princess is just beyond this door',time:2.7});
+ if(!castle8.cp&&hero.x>3710&&hero.ground&&castle8.stage==='explore'&&!castle8GuardsLeft()){
+  castle8.cp=true;level.checkpoint=true;castle8Checkpoint=captureCastle8();snapshot=castle8Checkpoint;persistCastle8();gameSound.play('checkpoint-magic',hero.x,hero.y,.6);popupQueue.push({label:'CHECKPOINT',effect:'The royal guards are defeated',time:2.7});
  }
  if(popup){popup.time-=dt;if(popup.time<=0)popup=null;}if(!popup&&popupQueue.length)popup=popupQueue.shift();
- updateCastle8HUD();
+ interactCastle8();updateCastle8HUD();
 }
 function updateCastle8HUD(){
  if(!hero||!castle8.stage)return;updateEnergy();
@@ -4376,7 +4390,8 @@ function updateCastle8HUD(){
  document.getElementById('retryLevel').textContent=level.done?'Play again':castle8BossCheckpoint?'Retry duel':level.checkpoint?'From checkpoint':'Restart level';
  document.querySelector('[data-key="shoot"]')?.setAttribute('aria-disabled',String(!level.gun||!level.ammo));
  const c=castle8Context(),use=document.getElementById('castle8Use');use.hidden=!c;use.disabled=paused;
- const hint=castle8.stage==='explore'?(c?c.text+' · USE / R':hero.x<440?'Find the princess. W jump · S roll · D sword · E block':hero.x>2930&&hero.x<3270?'Wait for the portcullis to rise.':hero.x>3300&&hero.x<3760?'Break the supply chests before entering.':''):castle8.stage==='duel'&&castle8.duelElapsed<9?'Low fire: JUMP (W) · High fire: CROUCH (↓)':'';
+ const remaining=castle8.stage==='explore'?castle8GuardsLeft():0;
+ const hint=castle8.stage==='explore'?(remaining?('Royal guards remaining: '+remaining):'Keep going right to reach the princess.'):castle8.stage==='duel'&&castle8.duelElapsed<9?'Low fire: JUMP (W) · High fire: CROUCH (↓)':'';
  document.getElementById('castle8Hint').textContent=hero.hp>0?hint:'';
  document.getElementById('castle8Skip').hidden=!['arrival','victory'].includes(castle8.stage);
  const b=enemies.find(e=>e.type==='boss'),hud=document.getElementById('castle8Boss');hud.hidden=castle8.stage!=='duel';
@@ -4424,7 +4439,7 @@ function c8Cast(e){
  e.sequence=phase===1?['low']:phase===2?(e.castCount%2?['high','low']:['low','high']):['low','high','low'];e.castCount++;e.shot=0;e.charged=-1;
 }
 function c8Fire(e,height){
- const p={x:e.x+e.face*42,y:366-(height==='low'?24:108),vx:e.face*220,age:0,height,r:14,life:5};castle8.fireballs.push(p);
+ const p={x:e.x+e.face*42,y:FLOOR-(height==='low'?24:137),vx:e.face*220,age:0,height,r:14,life:5};castle8.fireballs.push(p);
  gameSound.play('l8-fire-launch',e.x,e.y,.65);return p;
 }
 function updateCastle8Enemies(dt){
@@ -4472,12 +4487,8 @@ function updateCastle8Boss(e,dt){
  else{c8State(e,'walk');e.x=clamp(e.x+e.face*66*dt,4130,4840);}
 }
 function castle8Hazards(dt){
- if(hero.hp<=0||level.done)return;const oldGateTime=castle8.time%8;
+ if(hero.hp<=0||level.done)return;
  castle8.time+=dt;castle8.princess.t+=dt;
- if(castle8.stage==='explore'){
-  const gateTime=castle8.time%8;
-  if((oldGateTime<3.8&&gateTime>=3.8)||(oldGateTime<6.3&&gateTime>=6.3))gameSound.play('v52-chain',3100,260,.49);
- }
  if(castle8.bossBubble&&(castle8.bossBubble.remaining-=dt)<=0)castle8.bossBubble=null;
  if(castle8.stage==='duel'){
   castle8.duelElapsed+=dt;
@@ -4521,9 +4532,10 @@ function castle8AudioTick(dt){
 }
 function castle8MusicKey(){return castle8.stage==='duel'?'l8-battle-music':['arrival','victory','complete'].includes(castle8.stage)?'l8-romance-music':'l8-castle-ambience';}
 function startCastle8Arrival(){
- castle8.stage='arrival';castle8.sceneTime=0;castle8.cues={};castle8.arrivalStart=hero.x;clearInput();hero.vx=hero.vy=0;hero.climbing=false;hero.ground=true;hero.y=366;hero.face=1;
- resetDialogues();gameSound.stopDialogue();gameSound.play('v52-chain',hero.x,hero.y,.6);
- enemies.push({...enemyDefinitions.boss,id:'c8-dark-knight',type:'boss',height:160,x:4020,y:366,hp:400,maxHP:400,damage:25,face:1,state:'idle',t:0,cooldown:1,attackCount:0,castCount:0,seenHits:new Set(),silent:true,hidden:true});
+ castle8.stage='arrival';castle8.sceneTime=0;castle8.cues={};castle8.arrivalStart=hero.x;
+ castle8.princess={x:4680,y:FLOOR,depthScale:1,action:'kneel',t:0,face:-1};clearInput();hero.vx=hero.vy=0;hero.climbing=false;hero.ground=true;hero.y=366;hero.face=1;
+ resetDialogues();gameSound.stopDialogue();
+ enemies.push({...enemyDefinitions.boss,id:'c8-dark-knight',type:'boss',height:160*C8_ACTOR_SCALE,x:4020,y:366,hp:400,maxHP:400,damage:25,face:1,state:'idle',t:0,cooldown:1,attackCount:0,castCount:0,seenHits:new Set(),silent:true,hidden:true});
  updateCastle8HUD();
 }
 function c8Cue(key,at,line){if(castle8.sceneTime>=at&&!castle8.cues[key]){castle8.cues[key]=true;c8Speak(line,true);}}
@@ -4546,18 +4558,18 @@ function castle8Busy(dt){
  if(castle8.stage==='arrival'){
   hero.x=castle8.arrivalStart+(4430-castle8.arrivalStart)*clamp(t/3.2,0,1);hero.face=t<8.7?1:-1;state(t<3.2?'walk':'idle');
   if(t<1.1){p.action='standup';p.t=t;p.x=4680;}
-  else if(t<4.2){p.action='walk';p.x=4680+(4462-4680)*clamp((t-1.1)/3.1,0,1);}
-  else if(t<6.8){p.action='kiss';p.t=t-4.2;p.x=4462;}
-  else if(t<8.8){p.action='idle';p.x=4462;}
-  else{const q=clamp((t-8.8)/5.4,0,1);p.action=t<14.2?'walk':'idle';p.face=1;p.x=4462+(4785-4462)*q;p.y=366-59*q;p.depthScale=1-.15*q;}
+  else if(t<4.2){p.action='walk';p.x=4680+(4430+C8_KISS_DISTANCE-4680)*clamp((t-1.1)/3.1,0,1);}
+  else if(t<6.8){p.action='kiss';p.t=t-4.2;p.x=4430+C8_KISS_DISTANCE;}
+  else if(t<8.8){p.action='idle';p.x=4430+C8_KISS_DISTANCE;}
+  else{const q=clamp((t-8.8)/5.4,0,1);p.action=t<14.2?'walk':'idle';p.face=1;p.x=4430+C8_KISS_DISTANCE+(4785-4430-C8_KISS_DISTANCE)*q;p.y=366-59*q;p.depthScale=1-.15*q;}
   c8Cue('hello',.4,'welcome-late');c8Cue('sweet',3.0,'welcome-sweet');c8Cue('behind',8.6,'behind-you');c8Cue('corner',12.1,'baby-corner');
   const b=c8Boss();if(t>8.2){b.hidden=false;b.x=4020+170*clamp((t-8.2)/3,0,1);b.state=t<11.2?'walk':'idle';b.t+=dt;}
   if(t>=15)beginCastle8Duel();
  }else{
   hero.x=castle8.winStart+(castle8.winX-castle8.winStart)*clamp(t/1.6,0,1);state(t<1.6?'walk':'idle');hero.face=1;
-  if(t<3.9){const q=clamp(t/3.9,0,1);p.action='walk';p.face=-1;p.x=4785+(castle8.winX+32-4785)*q;p.y=307+59*q;p.depthScale=.85+.15*q;}
-  else if(t<6.5){p.action='kiss';p.t=t-3.9;p.x=hero.x+32;}
-  else if(t<9){p.action='idle';p.face=-1;p.x=hero.x+32;}
+  if(t<3.9){const q=clamp(t/3.9,0,1);p.action='walk';p.face=-1;p.x=4785+(castle8.winX+C8_KISS_DISTANCE-4785)*q;p.y=307+59*q;p.depthScale=.85+.15*q;}
+  else if(t<6.5){p.action='kiss';p.t=t-3.9;p.x=hero.x+C8_KISS_DISTANCE;}
+  else if(t<9){p.action='idle';p.face=-1;p.x=hero.x+C8_KISS_DISTANCE;}
   else{hero.x=castle8.winX+(5000-castle8.winX)*clamp((t-9)/5,0,1);state('walk');p.action='walk';p.face=1;p.x=hero.x+47;}
   c8Cue('win',.2,'knew-it');c8Cue('trust',2.0,'never-doubt');c8Cue('joke',6.7,castle8.closeCall?'rescuing-you':'no-place-home');c8Cue('leave',9.2,'leaving-now');
   const b=c8Boss();if(b)b.t+=dt;
@@ -4623,21 +4635,21 @@ function c8Architecture(){
  }
  c8Door();c8Portcullis();
 }
-function c8Enemies(){
- for(const e of enemies){if(e.hidden||e.x<camera.x-250||e.x>camera.x+W+250)continue;
-  ctx.fillStyle='#070b0b66';ctx.beginPath();ctx.ellipse(e.x,e.y+1,e.type==='boss'?34:22,5,0,0,7);ctx.fill();
+function c8Enemies(inChamber){
+ for(const e of enemies){if((inChamber&&e.type!=='boss')||e.hidden||e.x<camera.x-250||e.x>camera.x+W+250)continue;
+  ctx.fillStyle='#070b0b66';ctx.beginPath();ctx.ellipse(e.x,e.y+1,e.type==='boss'?43:28,6,0,0,7);ctx.fill();
   if(e.type==='guard'){
    const name={guard:'block',recover:'idle',cast:'idle'}[e.state]||e.state,act=castle8Guard.actions[name];
    if(!act)throw Error('Missing Castle Guard animation: '+name);
    const f=act.frames[e.riposte&&e.state==='guard'?4:act.loop?Math.floor(e.t*(act.fps||8))%act.frames.length:Math.min(act.frames.length-1,Math.floor(e.t*(name==='attack'?act.frames.length/(e.riposte?.68:1.65):act.fps||8)))];
-   window.drawCastleGuard(ctx,castle8GuardImages,castle8Guard,f,e.x,e.y,130/castle8Guard.nominalBodyHeight,e.face);
+   window.drawCastleGuard(ctx,castle8GuardImages,castle8Guard,f,e.x,e.y,130*C8_ACTOR_SCALE/castle8Guard.nominalBodyHeight,e.face);
   }else{
    const a=enemyArt.boss.actions,name={recover:'idle',retreat:'walk',cast:'guard'}[e.state]||e.state,fs=a[name]||a.idle;
    let i=['death','hit','attack'].includes(name)?Math.min(fs.length-1,Math.floor(e.t*(name==='attack'?fs.length/(e.riposte?.68:1.6):8))):Math.floor(e.t*7)%fs.length;
    // v9 walk/guard sheets use larger source figures. Normalize body height,
    // leaving the raised sword above the head and the feet on the same plane.
-   if(e.riposte&&e.state==='guard')i=4;const f=fs[i],s=160/({walk:322,guard:296}[name]||174);ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.face,1);ctx.drawImage(f.img,-f.anchorX*s,-f.anchorY*s,f.width*s,f.height*s);ctx.restore();
-   if(e.state==='cast'&&e.sequence){const h=e.sequence[Math.min(e.shot,e.sequence.length-1)],y=e.y-(h==='high'?108:24);c8Flame(e.x+e.face*42,y,e.face,clamp((e.t-(e.shot||0)*1.3)/1.05,.2,1),true);}
+   if(e.riposte&&e.state==='guard')i=4;const f=fs[i],s=160*C8_ACTOR_SCALE/({walk:322,guard:296}[name]||174);ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.face,1);ctx.drawImage(f.img,-f.anchorX*s,-f.anchorY*s,f.width*s,f.height*s);ctx.restore();
+   if(e.state==='cast'&&e.sequence){const h=e.sequence[Math.min(e.shot,e.sequence.length-1)],y=e.y-(h==='high'?137:24);c8Flame(e.x+e.face*42,y,e.face,clamp((e.t-(e.shot||0)*1.3)/1.05,.2,1),true);}
   }
   if(e.hp>0&&e.type==='guard'&&!window.CAMPAIGN_CLEAN){const y=e.y-159;ctx.fillStyle='#22181a';ctx.fillRect(e.x-28,y,56,5);ctx.fillStyle=e.state==='guard'?'#b8cbd1':'#b94433';ctx.fillRect(e.x-28,y,56*e.hp/e.maxHP,5);text(e.id==='c8-captain'?'Royal Captain':'Castle Guard',e.x,y-5,'#e0d3b6',10);}
   if(e.hp>0&&e.state==='attack'&&e.t<.82&&!window.CAMPAIGN_CLEAN){ctx.save();ctx.globalAlpha=.4+.4*Math.sin(e.t*18)**2;ctx.strokeStyle='#f3c365';ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x+e.face*20,e.y-139,5,0,7);ctx.stroke();ctx.restore();}
@@ -4646,7 +4658,7 @@ function c8Enemies(){
 function c8Princess(){
  if(castle8.stage==='explore')return;const p=castle8.princess,frames=princessArt[p.action]||princessArt.idle;
  let i=p.action==='kiss'?(p.t<.65?Math.floor(p.t/.65*3):p.t<1.8?3:p.t<2.2?4:5):p.action==='standup'?Math.min(frames.length-1,Math.floor(p.t*8)):p.action==='kneel'?frames.length-1:Math.floor(p.t*8)%frames.length;
- i=Math.min(i,frames.length-1);const f=frames[i],s=120/princessArt.idle[0].height;let x=p.x;
+ i=Math.min(i,frames.length-1);const f=frames[i],s=120*C8_ACTOR_SCALE/princessArt.idle[0].height;let x=p.x;
  if(p.action==='kiss'&&i===3)x=hero.x+9+(f.width*.95-f.anchor[0])*s;
  const depthScale=p.depthScale??1;
  ctx.fillStyle='#05080b55';ctx.beginPath();ctx.ellipse(x,p.y,24*depthScale,4,0,0,7);ctx.fill();ctx.save();ctx.translate(x,p.y);ctx.scale((p.action==='kiss'?-1:p.face)*depthScale,depthScale);ctx.drawImage(f.img,-f.anchor[0]*s,-f.anchor[1]*s,f.width*s,f.height*s);ctx.restore();
@@ -4662,27 +4674,65 @@ function c8Flame(x,y,dir,amount=1,charge=false){
  for(let k=0;k<5;k++){const t=(clock*2+k*.23)%1;ctx.fillStyle='rgba(255,188,63,'+(1-t)*.65+')';ctx.fillRect(-16-t*62,Math.sin(k*5+clock*3)*13,2,2);}
  ctx.restore();
 }
+function c8HallPhoto(vw,vh,scale){
+ ctx.fillStyle='#191510';ctx.fillRect(0,0,vw,vh);
+ const photo=castle8Art.gallery;
+ // The crop starts beyond the entrance arch. The painted runner is the walk plane.
+ const sx=237,sw=1904,s=575/724,span=sw*s,top=FLOOR-653*s;
+ const left=camera.x*.78;
+ ctx.save();ctx.scale(scale,scale);ctx.translate(-left,-camera.y);
+ const first=Math.floor(left/span)-1,last=Math.ceil((left+vw/scale)/span);
+ for(let i=first;i<=last;i++){
+  const flipped=Math.abs(i)%2===1;
+  ctx.save();ctx.translate(i*span+(flipped?span:0),top);ctx.scale(flipped?-1:1,1);
+  ctx.drawImage(photo,sx,0,sw,photo.height,0,0,span+.4,photo.height*s);ctx.restore();
+ }
+ // Shadow below the gallery's raised stone edge extends past the source image.
+ const finish=top+photo.height*s;
+ const shadow=ctx.createLinearGradient(0,finish-4,0,finish+120);
+ shadow.addColorStop(0,'#1c18136b');shadow.addColorStop(1,'#0e0e0d');
+ ctx.fillStyle=shadow;ctx.fillRect(left,finish-4,vw/scale,Math.max(124,camera.y+vh/scale-finish+4));
+ ctx.restore();
+}
+function c8ChamberPhoto(vw,vh,scale){
+ const photo=castle8Art.room,sw=1218;
+ const photoScale=Math.max(vw/sw,vh/photo.height);
+ const y=(287-camera.y)*scale-615*photoScale;
+ const drawn=sw*photoScale,x=(vw-drawn)/2;
+ ctx.fillStyle='#261e17';ctx.fillRect(0,0,vw,vh);
+ if(y>0)ctx.drawImage(photo,0,0,sw,24,x,0,drawn,y);
+ ctx.drawImage(photo,0,0,sw,photo.height,x,y,drawn,photo.height*photoScale);
+ const edge=y+photo.height*photoScale;
+ if(edge<vh)ctx.drawImage(photo,0,photo.height-48,sw,48,x,edge,drawn,vh-edge);
+}
 function renderCastle8(dt=1/60){
  const dpr=Math.min(devicePixelRatio||1,2),vw=canvas.clientWidth,vh=canvas.clientHeight;if(vw<=0||vh<=0)return;
  if(canvas.width!==Math.round(vw*dpr)||canvas.height!==Math.round(vh*dpr)){canvas.width=Math.round(vw*dpr);canvas.height=Math.round(vh*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);
  if(!loaded){ctx.fillStyle='#182322';ctx.fillRect(0,0,vw,vh);return;}
- const room=castle8.stage!=='explore',viewW=f50CastleViewWidth(),scale=vw/viewW,foot=vh*.82,targetX=room?4000:clamp(hero.x-W*.4+hero.face*35,0,4000),targetY=hero.y-foot/scale;
- camera.x=camera.x===null?targetX:camera.x+(targetX-camera.x)*(1-Math.exp(-dt*(room?3:7)));camera.y=camera.y===null?targetY:camera.y+(targetY-camera.y)*(1-Math.exp(-dt*9));
- c8Backdrop(vw,vh,scale);ctx.save();ctx.scale(scale,scale);ctx.translate(-camera.x,-camera.y);c8Architecture();
- platforms.filter(p=>p.x+p.w>camera.x-40&&p.x<camera.x+W+40).sort((a,b)=>b.y-a.y).forEach(dPlatform);
- if(room){dPoly([[4065,366],[4090,349],[4940,349],[4965,366]],'#6c2332','#bca475');}
- platforms.filter(p=>p.x+p.w>camera.x-40&&p.x<camera.x+viewW+40).forEach(p=>drawRoyalWalkDetail(p,room));
- drawRebuiltHazards();dLadders();c8Checkpoint(3725,366);
+ const room=castle8.stage!=='explore',viewW=f50CastleViewWidth(),scale=vw/viewW;
+ const targetX=room?Math.min(4220,3985+Math.max(0,hero.x-4600)*.62):clamp(hero.x-W*.4+hero.face*35,0,3510);
+ const targetY=FLOOR-vh*.79/scale;
+ camera.x=camera.x===null?targetX:camera.x+(targetX-camera.x)*(1-Math.exp(-dt*(room?4:7)));
+ camera.y=camera.y===null?targetY:camera.y+(targetY-camera.y)*(1-Math.exp(-dt*9));
+ if(!room)c8HallPhoto(vw,vh,scale);else c8ChamberPhoto(vw,vh,scale);
+ ctx.save();ctx.scale(scale,scale);ctx.translate(-camera.x,-camera.y);
  for(const p of pickups)if(!p.taken)drawLootIcon(lootInfo[p.kind][2],p.x-27,p.y-50,54);
- // The princess stands deeper in the chamber, by the right door, behind combat.
- if((castle8.princess.y??366)<355)c8Princess();
- c8Enemies();c8Hero();if((castle8.princess.y??366)>=355)c8Princess();drawVisibleCrates();drawBloodWorld();
+ if((castle8.princess.y??FLOOR)<355)c8Princess();
+ // Earlier bodies stay in the gallery when the view changes to the chamber.
+ c8Enemies(room);c8Hero();if((castle8.princess.y??FLOOR)>=355)c8Princess();
+ if(!room)drawVisibleCrates();
+ drawBloodWorld();
  for(const p of castle8.fireballs)c8Flame(p.x,p.y,Math.sign(p.vx),1);
- for(const s of sparks)rect(s.x,s.y,3,3,'#f7d997');f50CastleFront();ctx.restore();
- ctx.setTransform(dpr,0,0,dpr,0,0);const vignette=ctx.createRadialGradient(vw*.5,vh*.5,vh*.35,vw*.5,vh*.5,Math.max(vw,vh)*.70);vignette.addColorStop(0,'#05071100');vignette.addColorStop(1,'#03090d77');ctx.fillStyle=vignette;ctx.fillRect(0,0,vw,vh);
+ for(const s of sparks)rect(s.x,s.y,3,3,'#f7d997');ctx.restore();
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const vignette=ctx.createRadialGradient(vw*.5,vh*.5,vh*.36,vw*.5,vh*.5,Math.max(vw,vh)*.71);
+ vignette.addColorStop(0,'#05071100');vignette.addColorStop(1,'#03090d64');ctx.fillStyle=vignette;ctx.fillRect(0,0,vw,vh);
+ if(castle8.stage==='arrival'&&castle8.sceneTime<.55){
+  ctx.fillStyle='rgba(8,7,6,'+(1-castle8.sceneTime/.55)*.76+')';ctx.fillRect(0,0,vw,vh);
+ }
  if(['arrival','victory'].includes(castle8.stage)){ctx.fillStyle='#030507';ctx.fillRect(0,0,vw,Math.min(20,vh*.04));ctx.fillRect(0,vh-18,vw,18);}
- renderLens(dpr,vw,vh);drawLootPopup(vw,vh);
+ renderLens(dpr,vw,vh);
  if(castle8.bossBubble)drawDialogue(vw,vh,lensCtx?.measureText?lensCtx:ctx,castle8.bossBubble);
  if(paused&&!level.done){ctx.fillStyle='#08121744';ctx.fillRect(0,0,vw,vh);}
 }
@@ -6388,9 +6438,7 @@ const rebuiltHazards={
     {kind:'cargo',x:4970,floor:366,top:88,len:203,offset:2.43,period:6.1}],
  7:[{kind:'steam',x:2780,floor:366,offset:2.3,period:5.7},
     {kind:'steam',x:4450,floor:366,offset:.75,period:5.3},
-    {kind:'steam',x:7690,floor:-294,offset:1.85,period:6.1}],
- 8:[{kind:'chandelier',x:1380,floor:366,top:12,offset:1.1,period:7.4},
-    {kind:'chandelier',x:3390,floor:366,top:12,offset:3.3,period:7.9}]
+    {kind:'steam',x:7690,floor:-294,offset:1.85,period:6.1}]
 };
 
 function rubbleLanding(h){
